@@ -2,9 +2,11 @@
 use super::super::{Editor, actions::Action};
 use rune::{Cursor, Cx, El, Key, TextStyle, Tx, col, el, row, text, text_input};
 use rune_kit::{
-    Button, ButtonVariant, Checkbox, Field, Kit, NumberStepper, SegmentedControl, Select,
-    SelectAppearance, Slider, Switch,
+    Button, ButtonVariant, Checkbox, Field, Kit, SegmentedControl, Select, SelectAppearance,
+    Slider, Switch,
 };
+
+use super::stepper::NumberStepper;
 
 /// The width of a control in the sidebar: the sidebar inside its padding.
 pub(crate) const INNER: f32 = super::WIDTH - 28.;
@@ -184,10 +186,13 @@ where
         .width(INNER)
         .current(current.map(|i| labels[i]))
         .open(s.choices_open == Some(group))
-        .on_toggle(move |s: &mut Editor| s.toggle_choices(group))
-        .on_close(|s: &mut Editor| s.choices_open = None)
+        .on_toggle_tx(move |s: &mut Editor, tx| {
+            s.toggle_choices(group);
+            s.choices_had_keys = tx.focused().is_some();
+        })
+        .on_close_tx(|s: &mut Editor, tx| s.close_choices(tx))
         .on_choose(move |s: &mut Editor, chosen: &str, tx| {
-            s.choices_open = None;
+            s.close_choices(tx);
             if let Some(i) = names.iter().position(|n| n == chosen) {
                 s.dispatch_ui(actions[i].clone(), tx);
             }
@@ -199,6 +204,15 @@ impl Editor {
     /// Opens the list of the choice `group`, or closes it if it is open.
     pub(crate) fn toggle_choices(&mut self, group: &'static str) {
         self.choices_open = (self.choices_open != Some(group)).then_some(group);
+    }
+
+    /// Closes the open list. Rune gives focus back to its trigger; when the pointer opened
+    /// it, nothing held the keyboard before, so the canvas's keys get it back instead.
+    fn close_choices(&mut self, tx: &mut Tx) {
+        self.choices_open = None;
+        if !self.choices_had_keys {
+            tx.blur();
+        }
     }
 }
 
@@ -314,13 +328,23 @@ pub(crate) fn slider(
                 ),
         )
         .child(
-            Slider::new(label, value as f64, min as f64..=max as f64)
-                .step(step as f64)
-                .reading(shown)
-                .on_change(move |s: &mut Editor, change, tx| {
-                    s.dispatch_ui(action(change.value.round() as u32, !change.continues), tx)
+            Slider::new(format!("{key}-slider"), value as f32)
+                .range(min as f32..=max as f32)
+                .step(step as f32)
+                .label(label)
+                .hide_label()
+                .value_text(shown)
+                .width(INNER)
+                .on_change_tx(move |s: &mut Editor, value, done, tx| {
+                    // The undo step starts with the first change that edits something: a
+                    // press on the knob or a move within its step saves nothing.
+                    let revision = s.revision;
+                    s.dispatch_ui(action(value.round() as u32, !s.slider_drag), tx);
+                    s.slider_drag = (s.slider_drag || s.revision != revision) && !done;
                 })
                 .build(k)
+                // Tab reaches it; a press leaves the keyboard with the canvas.
+                .keyboard_focus_only()
                 .key(format!("{key}-slider")),
         )
 }

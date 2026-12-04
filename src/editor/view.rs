@@ -92,7 +92,7 @@ fn tool_button(
         button = button.shortcut(shortcut);
     }
     if let Some(on) = toggle {
-        button = button.selected(on);
+        button = button.pressed(on);
     }
     button.build(k).key(key.to_string())
 }
@@ -377,6 +377,9 @@ fn export_progress(s: &Editor, cx: &Cx<Editor>, k: &Kit) -> Option<El> {
 /// The window: the toolbar across the top, over a card of the canvas and the sidebar,
 /// with the status line along its bottom.
 pub fn view(s: &Editor, cx: &mut Cx<Editor>) -> El {
+    // A press on a toolbar or sidebar control leaves focus where it was, as a macOS push
+    // button does, so the canvas's keys (tools, Escape, Delete) keep working after a click.
+    cx.controls_keep_focus();
     let k = crate::kit::kit(cx.system_dark());
     // Overlays the sidebar's controls open, mounted over the whole window.
     let mut layer = Vec::new();

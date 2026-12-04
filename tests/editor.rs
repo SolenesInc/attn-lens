@@ -477,7 +477,7 @@ fn runs(name: &str) -> Vec<Vec<usize>> {
     runs
 }
 
-/// Plays one script once, draw-free, in a folder of its own, writing the tree at each of
+/// Plays one script once, in a folder of its own, writing the tree at each of
 /// its assertions' marks, then checks them. Runs of one script go in parallel without
 /// sharing a clipboard or an export folder.
 fn run_script(name: &str, indices: &[usize]) -> Vec<String> {
@@ -493,7 +493,6 @@ fn run_script(name: &str, indices: &[usize]) -> Vec<String> {
     let script = dir.join("script.json");
     std::fs::write(&script, &body).unwrap();
     let at = |index: usize| parsed["asserts"][index]["at"].as_str().unwrap();
-    let tree_path = |index: usize| dir.join(format!("tree-{index}.json"));
     let mut command = Command::new(env!("CARGO_BIN_EXE_attn-lens"));
     command
         .env("ATTN_LENS_FAKE_CLIPBOARD", &clipboard)
@@ -503,19 +502,21 @@ fn run_script(name: &str, indices: &[usize]) -> Vec<String> {
         )
         .arg("--script")
         .arg(&script)
-        .args([
-            "--window",
-            "editor",
-            "--scale",
-            "1",
-            "--chrome",
-            "--no-draw",
-        ]);
-    for &index in indices {
-        command
-            .arg("--tree-at")
-            .arg(format!("mark:{}={}", at(index), tree_path(index).display()));
-    }
+        .args(["--window", "editor", "--scale", "1", "--chrome"]);
+    // Rune writes the tree at the i-th `--tree-at` time to `tree.{i}.json` beside `--tree`,
+    // and the run stops at `--at`, its last mark, so a later copy can't replace a file
+    // this run's last assertion reads.
+    let marks: Vec<String> = indices
+        .iter()
+        .map(|&index| format!("mark:{}", at(index)))
+        .collect();
+    command
+        .arg("--tree")
+        .arg(dir.join("tree.json"))
+        .arg("--tree-at")
+        .arg(marks.join(","))
+        .arg("--at")
+        .arg(marks.last().unwrap());
     let run = command.output().unwrap();
     if !run.status.success() {
         let marks: Vec<&str> = indices.iter().map(|&index| at(index)).collect();
@@ -527,9 +528,10 @@ fn run_script(name: &str, indices: &[usize]) -> Vec<String> {
     }
     indices
         .iter()
-        .flat_map(|&index| {
-            let tree: Value =
-                serde_json::from_slice(&std::fs::read(tree_path(index)).unwrap()).unwrap();
+        .enumerate()
+        .flat_map(|(i, &index)| {
+            let path = dir.join(format!("tree.{i}.json"));
+            let tree: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
             check(name, &tree, &clipboard, &parsed["asserts"][index])
         })
         .collect()

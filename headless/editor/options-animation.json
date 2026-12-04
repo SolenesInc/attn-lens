@@ -86,7 +86,7 @@
    "t": 3.29,
    "type": "drag",
    "key": "preview-time-slider",
-   "dx": 57,
+   "dx": 56.5,
    "dy": 0,
    "dur": 0.1
   },
@@ -155,7 +155,7 @@
    "t": 5.42,
    "type": "drag",
    "key": "delay-slider",
-   "dx": -57,
+   "dx": -55,
    "dy": 0,
    "dur": 0.1
   },
