@@ -502,7 +502,14 @@ fn run_script(name: &str, indices: &[usize]) -> Vec<String> {
         )
         .arg("--script")
         .arg(&script)
-        .args(["--window", "editor", "--scale", "1", "--chrome"]);
+        .args([
+            "--window",
+            "editor",
+            "--scale",
+            "1",
+            "--chrome",
+            "--no-draw",
+        ]);
     // Rune writes the tree at the i-th `--tree-at` time to `tree.{i}.json` beside `--tree`,
     // and the run stops at `--at`, its last mark, so a later copy can't replace a file
     // this run's last assertion reads.
