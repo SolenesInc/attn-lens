@@ -75,6 +75,9 @@ Notable user-visible changes are recorded here.
 
 ### Changed
 
+- **Attn Lens** runs on attn's Rune fork rebuilt on upstream Rune. The editor's
+  sliders take Rune's regular slider, a little taller, and the active tool in the
+  toolbar shows by its pressed fill alone, without the accent-coloured icon.
 - **Attn Lens** dictation reads each window you bring in front while you talk, not
   only the one in front as you start, so a dictation that moves from one window to
   another spells the names and identifiers shown in both. Each window is read once
