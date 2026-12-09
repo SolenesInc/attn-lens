@@ -4,6 +4,8 @@ mod animation;
 mod backdrop;
 pub(crate) mod controls;
 mod image;
+mod stepper;
+mod swatches;
 mod tools;
 
 use super::{Editor, NumberDraft, Panel};

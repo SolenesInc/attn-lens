@@ -8,7 +8,9 @@ use crate::{
     style::{Cleanup, Dash, End, Fill, Style},
 };
 use rune::{Cursor, Cx, El, col, el, row, text};
-use rune_kit::{IconButton, IconButtonVariant, Swatches};
+use rune_kit::{IconButton, IconButtonVariant};
+
+use super::swatches::Swatches;
 
 const PRESETS: [([u8; 3], &str); 6] = [
     ([255, 56, 100], "Coral"),

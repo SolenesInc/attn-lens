@@ -187,6 +187,8 @@ pub struct Editor {
     number: Option<NumberDraft>,
     number_edit: TextEdit,
     picker: ColorPicker,
+    /// A slider drag has saved its undo step, so its later changes join it.
+    slider_drag: bool,
     panel: Panel,
     resize_scale: f32,
     resize_smart: bool,
@@ -216,6 +218,8 @@ pub struct Editor {
     backdrop_off: Option<crate::backdrop::Backdrop>,
     /// The sidebar choice whose list is open, by its group.
     choices_open: Option<&'static str>,
+    /// Something held the keyboard when the open list opened.
+    choices_had_keys: bool,
     stage: stage::Stage,
     playback: stage::Playback,
     export: Option<export::Export>,
@@ -255,6 +259,7 @@ impl Editor {
             number: None,
             number_edit: TextEdit::new(""),
             picker: ColorPicker::default(),
+            slider_drag: false,
             panel: Panel::Tool,
             resize_scale: 2.,
             resize_smart: true,
@@ -276,6 +281,7 @@ impl Editor {
             stroke_room: 0,
             backdrop_off: None,
             choices_open: None,
+            choices_had_keys: false,
             stage,
             playback: stage::Playback::default(),
             export: None,
